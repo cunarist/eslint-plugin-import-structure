@@ -6,7 +6,7 @@ description: package.json imports replace deno.json imports; key order is the la
 `node:fs` and `JSON.parse` (reading a file is not an import, so
 `project/no-asset-imports` is unaffected). `JSON.parse` keeps key order for
 `#` keys, which are never integer-like, so the layer order maps 1:1. Neither
-Oxfmt's `package.json` sort nor npm reorders the keys inside `imports`.
+Oxfmt's `package.json` sort nor the package manager reorders the keys inside `imports`.
 
 - Node.js has no trailing-slash folder mappings (`"#components/"`), and `/*`
   subpath patterns are not used either: outside an alias's area only the

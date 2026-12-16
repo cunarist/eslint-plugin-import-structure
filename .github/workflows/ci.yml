@@ -21,9 +21,9 @@ jobs:
       # The rules list in README.md and each rule doc's header are generated
       # from the built plugin; fail if they no longer match it.
       - name: Generated docs are current
-        run: npm run docs -- --check
+        run: vp run docs --check
       # The tarball the publish workflow would upload, without uploading it.
-      - run: npm pack --dry-run
+      - run: vp pm pack -- --dry-run
 
   test:
     name: test (node@${{ matrix.node }})
