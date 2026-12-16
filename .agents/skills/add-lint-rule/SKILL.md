@@ -34,7 +34,7 @@ Use a new branch and PR. For a rule id `my-rule` (kebab-case):
 6. **Regenerate docs:**
 
    ```sh
-   vp pack && npm run docs
+   vp pack && vp run docs
    ```
 
    This writes the doc header and the README rules list.
@@ -44,7 +44,7 @@ Use a new branch and PR. For a rule id `my-rule` (kebab-case):
    ```sh
    vp check
    vp test
-   vp pack && npm run docs -- --check
+   vp pack && vp run docs --check
    ```
 
    The repo lints itself with the new rule at once; fix any hits in the

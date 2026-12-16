@@ -20,9 +20,9 @@ Unlike cycle detectors that walk the whole import graph, each rule checks one fi
 ## Install
 
 ```sh
-npm install --save-dev eslint-plugin-import-structure
+vp add -D eslint-plugin-import-structure
 # for ESLint, also:
-npm install --save-dev eslint typescript-eslint jiti
+vp add -D eslint typescript-eslint jiti
 ```
 
 Requires Node.js 22.18+.

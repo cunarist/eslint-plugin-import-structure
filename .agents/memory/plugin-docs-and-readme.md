@@ -34,7 +34,7 @@ Keep `ts` examples valid at top level; `vp fmt` reformats Markdown.
 - devDependency; options live in the `eslint-doc-generator` key of
   `package.json` (no other config file is allowed).
 - It loads the **built** plugin from `exports` (`dist/index.js`), so run
-  `vp pack` first, then `npm run docs`. CI runs `npm run docs -- --check`.
+  `vp pack` first, then `vp run docs`. CI runs `vp run docs --check`.
 - It writes each doc's header (title, description, configs) and the README
   rules list.
 - Settings used: `configEmoji` per config, `ignoreConfig: ["all"]` (it would
