@@ -103,6 +103,8 @@ const rules: DummyRuleMap = {
 
   // Off: collides with the AST types (`type` is an enum imported only as a type).
   "typescript/no-unsafe-enum-comparison": "off",
+  // Off because Lit and DOM code passes methods as handlers, and plain methods beat arrow fields.
+  "typescript/unbound-method": "off",
   // Off: collides with `project/no-modifier-private` (members carry no modifier).
   "typescript/explicit-member-accessibility": "off",
   // Off: collides with `project/no-modifier-private` (it targets private members).
