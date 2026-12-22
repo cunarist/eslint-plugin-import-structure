@@ -7,29 +7,18 @@ function isBare(node: TSESTree.ImportDeclaration): boolean {
   return node.importKind !== "type" && node.specifiers.length === 0;
 }
 
-/** A type-only import of named bindings only, which another one can absorb. */
-function isTypeNamed(node: TSESTree.ImportDeclaration): boolean {
-  return (
-    node.importKind === "type" &&
-    node.specifiers.every((specifier) => specifier.type === "ImportSpecifier")
-  );
-}
-
 /**
  * The declarations in a same-source group that another one in the group can
- * absorb into one valid statement. Bare imports only collapse into each other.
- * Among the rest, a value import absorbs everything, so the first one keeps
- * its place. With no value import left, only type-only named imports merge,
- * since `import type A, { B }` is not valid TypeScript.
+ * absorb. Bare imports only collapse into each other. Among the rest, a value
+ * import absorbs everything, so the first one keeps its place, and with no
+ * value import the type-only imports collapse into the first.
  */
 function mergeableImports(group: TSESTree.ImportDeclaration[]): TSESTree.ImportDeclaration[] {
   const bare = group.filter((node) => isBare(node));
   const bound = group.filter((node) => !isBare(node));
   const firstValue = bound.find((node) => node.importKind !== "type");
   const absorbed =
-    firstValue === undefined
-      ? bound.filter((node) => isTypeNamed(node)).slice(1)
-      : bound.filter((node) => node !== firstValue);
+    firstValue === undefined ? bound.slice(1) : bound.filter((node) => node !== firstValue);
   return [...bare.slice(1), ...absorbed];
 }
 
@@ -38,11 +27,10 @@ function mergeableImports(group: TSESTree.ImportDeclaration[]): TSESTree.ImportD
  * with the same module specifier. Re-exports and dynamic imports are
  * different operations and are left alone.
  *
- * Only duplicates that can become one valid statement are reported. A bare
- * import stays beside imports that bind something, since a type-only import
- * is erased and folding the bare one into it would drop the side effect. A
- * type-only default or namespace import stays beside a type-only named one,
- * because TypeScript rejects `import type A, { B }`.
+ * A bare import beside imports that bind something is the exception. A
+ * type-only import is erased, so folding the bare import into it would drop
+ * the side effect that registers a custom element or installs a polyfill.
+ * Those say different things and both have to stay.
  */
 export const noDuplicateImportSourceRule: ExplicitRule = {
   meta: {
