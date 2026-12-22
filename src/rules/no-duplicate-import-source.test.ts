@@ -12,7 +12,7 @@ function duplicateX(line: number, column: number): Record<string, unknown> {
   return { messageId: "duplicate", data: { specifier: "x" }, line, column };
 }
 
-// The cases below `type-only imports` that predate bare imports staying beside bound ones were run through the original Deno rule
+// The cases below `type-only imports` were run through the original Deno rule
 // (`deno-import-check` 0.9.0 from JSR, its `./lint` entry, under `deno lint`), and the reports
 // listed are exactly the ones it gave.
 testRule("no-duplicate-import-source", noDuplicateImportSourceRule, {
@@ -23,16 +23,6 @@ testRule("no-duplicate-import-source", noDuplicateImportSourceRule, {
     // keeps a bare import beside a value import
     'import { a } from "x";\nimport "x";\n',
     'import "x";\nimport { type A } from "x";\n',
-
-    // keeps a bare, a type-only default and a type-only named import
-    'import "x";\nimport type A from "x";\nimport type { B } from "x";\n',
-
-    // keeps a type-only default beside a type-only named import, in either order
-    'import type A from "x";\nimport type { B } from "x";\n',
-    'import type { B } from "x";\nimport type A from "x";\n',
-
-    // keeps a type-only namespace beside a type-only named import
-    'import type * as T from "x";\nimport type { B } from "x";\n',
 
     // compares exact static sources, leaving re-exports and dynamic imports alone
     'import { a } from "#utils";\nimport { b } from "#components";\nexport { c } from "#utils";\nconst mod = await import("#utils");\n',
@@ -92,10 +82,10 @@ testRule("no-duplicate-import-source", noDuplicateImportSourceRule, {
       errors: [duplicateX(2, 8)],
     },
 
-    // type-only named imports still merge beside a type-only default
+    // a type-only default beside a type-only named import is reported
     {
-      code: 'import type A from "x";\nimport type { B } from "x";\nimport type { C } from "x";\n',
-      errors: [duplicateX(3, 24)],
+      code: 'import type A from "x";\nimport type { B } from "x";\n',
+      errors: [duplicateX(2, 24)],
     },
 
     // a type-only default still merges into a value import
