@@ -175,6 +175,7 @@ const rules: DummyRuleMap = {
 
   // Off: Node code. The plugin runs inside ESLint and Oxlint on Node.js.
   "import/no-nodejs-modules": "off",
+  "unicorn/no-process-exit": "off",
 };
 
 /**
