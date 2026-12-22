@@ -56,5 +56,4 @@ export default plugin;
   and every repo should look the same.
 
 `scripts/` is tooling, not production code: never packed or published, and
-no tests. Its lint exceptions are entries in `projectOverrides`, e.g. the
-Node code entry turning `no-console` off; see [[lint-config]].
+no tests. Its lint exceptions are entries in `projectOverrides`; see [[lint-config]].

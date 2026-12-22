@@ -16,9 +16,8 @@ names no rule; everything lives in `scripts/project-lint.ts`
   (limits set to the smallest value the code passes). Never re-list a rule a
   category already turns on.
 - **Per-file exceptions** go only in `projectOverrides`, the whole
-  `overrides` array exported from `scripts/project-lint.ts`: the Node code
-  entry (`vite.config.ts`, `scripts/**`) first, then one entry per exception
-  with a why-comment. `vite.config.ts` uses exactly
+  `overrides` array exported from `scripts/project-lint.ts`, one entry per
+  exception with a why-comment. `vite.config.ts` uses exactly
   `overrides: projectOverrides`.
 - **No `allowFiles`** options in custom rules and **no disable comments**
   ([[lint-no-disable-comments]]); an exemption is always an override entry.
@@ -38,7 +37,6 @@ lint: {
 
 // scripts/project-lint.ts
 export const projectOverrides: OxlintOverride[] = [
-  { files: ["vite.config.ts", "scripts/**"], rules: nodeRules },
   // A per-file exception: say why.
   // { files: ["src/example.ts"], rules: { "no-console": "off" } },
 ];
