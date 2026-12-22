@@ -111,8 +111,7 @@ and follow it before reasoning or responding.
 - `vite.config.ts` lists no rule by name: its `rules` spreads
   `configs.all.rules` from `src/plugin/index.ts` and `configs.project.rules` from
   `scripts/project-lint.ts`, and its `overrides` is exactly `projectOverrides`
-  from `scripts/project-lint.ts` (the Node code entry first, then per-file
-  exceptions with a why-comment). No `allowFiles` options; `ignorePatterns`
+  from `scripts/project-lint.ts` (per-file exceptions with a why-comment). No `allowFiles` options; `ignorePatterns`
   only for generated output. See `.agents/memory/lint-config.md`.
 - Every rule has a `docs/rules/<rule>.md` in the ESLint core layout: Rule
   Details, incorrect/correct examples, and When Not To Use It. `vp run docs`

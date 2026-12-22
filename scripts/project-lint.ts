@@ -175,19 +175,6 @@ const rules: DummyRuleMap = {
 
   // Off: Node code. The plugin runs inside ESLint and Oxlint on Node.js.
   "import/no-nodejs-modules": "off",
-  "unicorn/no-process-exit": "off",
-};
-
-/** Node code (`vite.config.ts` and `scripts/`): the first override. */
-const nodeRules: DummyRuleMap = {
-  // Vite and the Oxlint plugin host read a default export.
-  "import/no-default-export": "off",
-  // Node code: tooling imports Node's built-ins.
-  "import/no-nodejs-modules": "off",
-  // Node code: a CLI exits with a status.
-  "unicorn/no-process-exit": "off",
-  // Node code: a CLI reports to the console.
-  "no-console": "off",
 };
 
 /**
@@ -196,7 +183,6 @@ const nodeRules: DummyRuleMap = {
  * entry wins over an earlier one and over `rules`.
  */
 export const projectOverrides: OxlintOverride[] = [
-  { files: ["vite.config.ts", "scripts/**"], rules: nodeRules },
   // The rule registry imports every rule file by design.
   { files: ["src/rules/index.ts"], rules: { "import/max-dependencies": "off" } },
   // `OxlintRunner` relies on method bivariance (exempt from
