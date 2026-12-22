@@ -2,20 +2,35 @@ import type { TSESTree } from "@typescript-eslint/types";
 
 import { docsUrl, type ExplicitRule } from "#helpers";
 
+/** A side-effect import, `import "m"`, which binds nothing. */
+function isBare(node: TSESTree.ImportDeclaration): boolean {
+  return node.importKind !== "type" && node.specifiers.length === 0;
+}
+
+/** A type-only import of named bindings only, which another one can absorb. */
+function isTypeNamed(node: TSESTree.ImportDeclaration): boolean {
+  return (
+    node.importKind === "type" &&
+    node.specifiers.every((specifier) => specifier.type === "ImportSpecifier")
+  );
+}
+
 /**
  * The declarations in a same-source group that another one in the group can
- * absorb. A value import absorbs anything, so the first one keeps its place
- * and the rest are reported. With no value import, the bare imports collapse
- * into one and the type-only imports into another, and those two survive.
+ * absorb into one valid statement. Bare imports only collapse into each other.
+ * Among the rest, a value import absorbs everything, so the first one keeps
+ * its place. With no value import left, only type-only named imports merge,
+ * since `import type A, { B }` is not valid TypeScript.
  */
 function mergeableImports(group: TSESTree.ImportDeclaration[]): TSESTree.ImportDeclaration[] {
-  const typeOnly = group.filter((node) => node.importKind === "type");
-  const runtime = group.filter((node) => node.importKind !== "type");
-  const firstValue = runtime.find((node) => node.specifiers.length > 0);
-  if (firstValue !== undefined) {
-    return group.filter((node) => node !== firstValue);
-  }
-  return [...runtime.slice(1), ...typeOnly.slice(1)];
+  const bare = group.filter((node) => isBare(node));
+  const bound = group.filter((node) => !isBare(node));
+  const firstValue = bound.find((node) => node.importKind !== "type");
+  const absorbed =
+    firstValue === undefined
+      ? bound.filter((node) => isTypeNamed(node)).slice(1)
+      : bound.filter((node) => node !== firstValue);
+  return [...bare.slice(1), ...absorbed];
 }
 
 /**
@@ -23,10 +38,11 @@ function mergeableImports(group: TSESTree.ImportDeclaration[]): TSESTree.ImportD
  * with the same module specifier. Re-exports and dynamic imports are
  * different operations and are left alone.
  *
- * A type-only import beside a bare one is the exception. The type-only
- * declaration disappears from the emitted module, so folding the bare import
- * into it would drop the side effect that registers a custom element or
- * installs a polyfill. Those two say different things and both have to stay.
+ * Only duplicates that can become one valid statement are reported. A bare
+ * import stays beside imports that bind something, since a type-only import
+ * is erased and folding the bare one into it would drop the side effect. A
+ * type-only default or namespace import stays beside a type-only named one,
+ * because TypeScript rejects `import type A, { B }`.
  */
 export const noDuplicateImportSourceRule: ExplicitRule = {
   meta: {
