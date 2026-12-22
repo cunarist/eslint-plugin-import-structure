@@ -89,9 +89,9 @@ const rules: DummyRuleMap = {
       ],
     },
   ],
-  // The hugoalh `recommended` limits: 4 parameters and a complexity of 32.
+  // The hugoalh `recommended` limit of 4 parameters.
   "max-params": ["error", { max: 4 }],
-  complexity: ["error", { max: 32 }],
+  complexity: "error",
   "one-var": ["error", "never"],
   "no-use-before-define": ["error", { functions: false }],
   "func-style": ["error", "declaration", { allowArrowFunctions: true }],
