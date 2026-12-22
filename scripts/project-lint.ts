@@ -21,7 +21,6 @@ import {
   noDuplicateInterfacesRule,
   noDuplicateTypesRule,
   noModifierPrivateRule,
-  noUselessTypeRule,
 } from "./project-lint-hugoalh-types.ts";
 import {
   noDuplicateTypeofsRule,
@@ -56,7 +55,6 @@ const rules: DummyRuleMap = {
   "project/no-nan": "error",
   "project/no-unsafe-number": "error",
   "project/no-useless-continue": "error",
-  "project/no-useless-type": "error",
   // hugoalh's `no-enum`, from explicit-types alone: its other rules target
   // app code, not this plugin's AST-typed sources.
   "explicit-types/no-enum": "error",
@@ -117,6 +115,8 @@ const rules: DummyRuleMap = {
   "typescript/no-inferrable-types": "off",
   // Off: collides with `import-structure/enforce-import-order`.
   "sort-imports": "off",
+  // Off: import-structure/no-duplicate-import-source covers it.
+  "eslint/no-duplicate-imports": "off",
   // Off: collides with the `index.ts` entry files the `#` aliases target.
   "oxc/no-barrel-file": "off",
   // Off: collides with each export sitting on its own declaration.
@@ -222,7 +222,6 @@ const plugin = {
     "no-nan": noNanRule,
     "no-unsafe-number": noUnsafeNumberRule,
     "no-useless-continue": noUselessContinueRule,
-    "no-useless-type": noUselessTypeRule,
   },
   configs: { project: { rules } },
 };

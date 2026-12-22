@@ -38,8 +38,8 @@ with no options (excluding `hugoalh/no-duplicate-imports` and
   (`project/<name>`): `no-duplicate-typeofs`, `no-empty-yield`, `no-nan`,
   `no-unsafe-number` (`no-loss-of-precision` misses literals such as `1e300`)
   and `no-useless-continue` in `scripts/project-lint-hugoalh.ts`;
-  `no-duplicate-interfaces`, `no-duplicate-types`, `no-modifier-private` and
-  `no-useless-type` in `scripts/project-lint-hugoalh-types.ts`. A gap is not
+  `no-duplicate-interfaces`, `no-duplicate-types` and `no-modifier-private` in
+  `scripts/project-lint-hugoalh-types.ts`. A gap is not
   an acceptable end state ([[lint-parity-never-shrinks]]).
 - Dropped ports (user, 2026-10-19), each covered elsewhere:
   `no-duplicate-awaits` by `unicorn/no-unnecessary-await`,
