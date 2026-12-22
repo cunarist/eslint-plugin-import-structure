@@ -1,4 +1,10 @@
-import type { LanguageOptions, RuleDefinition, RuleVisitor, TextSourceCode } from "@eslint/core";
+import type {
+  LanguageOptions,
+  RuleDefinition,
+  RuleDefinitionTypeOptions,
+  RuleVisitor,
+  TextSourceCode,
+} from "@eslint/core";
 import type { TSESTree } from "@typescript-eslint/types";
 
 /**
@@ -18,10 +24,10 @@ export interface ExplicitSourceCode extends TextSourceCode {
  * node parameter itself. The type-aware `no-unsafe-*` lint rules in
  * `vite.config.ts` catch a parameter left as `any`.
  */
-export interface ExplicitRuleTypes {
+export interface ExplicitRuleTypes extends RuleDefinitionTypeOptions {
   LangOptions: LanguageOptions;
   Code: ExplicitSourceCode;
-  RuleOptions: [];
+  RuleOptions: never[];
   Visitor: RuleVisitor;
   Node: TSESTree.Node;
   MessageIds: string;
