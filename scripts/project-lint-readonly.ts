@@ -12,6 +12,7 @@ import type { ProjectRule } from "./project-lint-types.ts";
 /** A node that may carry a `readonly` modifier. */
 type ReadonlyCarrier =
   | TSESTree.PropertyDefinition
+  | TSESTree.TSAbstractPropertyDefinition
   | TSESTree.TSIndexSignature
   | TSESTree.TSParameterProperty
   | TSESTree.TSPropertySignature;
@@ -37,6 +38,7 @@ export const restrictedTypesRule: ProjectRule = {
     }
     return {
       PropertyDefinition: checkModifier,
+      TSAbstractPropertyDefinition: checkModifier,
       TSIndexSignature: checkModifier,
       TSParameterProperty: checkModifier,
       TSPropertySignature: checkModifier,
