@@ -9,7 +9,7 @@ testRule("restricted-types", restrictedTypesRule, {
     // allows mutable types and members
     "interface Box { items: string[]; table: Map<string, number>; seen: Set<string>; }\n",
 
-    // allows a member access that only shares the name
+    // allows a value that only shares the name
     "const names = ReadonlyArray;\n",
   ],
   invalid: [

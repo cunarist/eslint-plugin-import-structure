@@ -34,9 +34,9 @@ type ReadonlyCarrier =
 export const restrictedTypesRule: ProjectRule = {
   meta: {
     type: "suggestion",
-    docs: { description: "Disallow the readonly keyword" },
+    docs: { description: "Disallow the readonly keyword and Readonly collection types" },
     schema: [],
-    messages: { readonly: "Do not use the readonly keyword." },
+    messages: { readonly: "Do not use the readonly keyword or a Readonly collection type." },
   },
   create(context) {
     function checkModifier(node: ReadonlyCarrier): void {
