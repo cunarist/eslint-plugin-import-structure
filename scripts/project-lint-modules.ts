@@ -16,7 +16,7 @@ const PATH_SPECIFIER_PATTERN: RegExp = /^[./#]/u;
  * `.mts`, or `.mjs` package subpaths. Matched as whole extensions, so `.cjs`
  * and `.cts` stay banned.
  */
-const MODULE_EXTENSIONS: ReadonlySet<string> = new Set<string>(["ts", "js", "mts", "mjs"]);
+const MODULE_EXTENSIONS: Set<string> = new Set<string>(["ts", "js", "mts", "mjs"]);
 
 /**
  * Whether `source` names an asset rather than a module: a query string such

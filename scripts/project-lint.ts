@@ -4,7 +4,8 @@
  * ported with and nothing else; a rule kept only for this repo's own lint
  * lives in a flat `scripts/project-lint-*.ts` file and is registered here.
  * Its rules of its own are `prefer-ascii` and `no-disable-comments`
- * (`project-lint-source.ts`), `no-asset-imports` (`project-lint-modules.ts`),
+ * (`project-lint-source.ts`), `restricted-types` (`project-lint-readonly.ts`),
+ * `no-asset-imports` (`project-lint-modules.ts`),
  * and ports of the hugoalh `recommended` rules Oxlint lacks
  * (`project-lint-hugoalh.ts`, `project-lint-hugoalh-types.ts`); naming is
  * checked by Oxlint's built-in `id-match`.
@@ -30,6 +31,7 @@ import {
   noUselessContinueRule,
 } from "./project-lint-hugoalh.ts";
 import { noAssetImportsRule } from "./project-lint-modules.ts";
+import { restrictedTypesRule } from "./project-lint-readonly.ts";
 import { noDisableCommentsRule, preferAsciiRule } from "./project-lint-source.ts";
 
 /**
@@ -45,6 +47,7 @@ const rules: DummyRuleMap = {
   // Deno's `prefer-ascii`, which also covers hugoalh's
   // `prefer-ascii-identifier`.
   "project/prefer-ascii": "error",
+  "project/restricted-types": "error",
   // Ports of the hugoalh `recommended` rules with no Oxlint built-in, under
   // their hugoalh names.
   "project/no-duplicate-interfaces": "error",
@@ -107,9 +110,8 @@ const rules: DummyRuleMap = {
   "typescript/unbound-method": "off",
   // Off: collides with `project/no-modifier-private` (members carry no modifier).
   "typescript/explicit-member-accessibility": "off",
-  // Off: collides with `project/no-modifier-private` (it targets private members).
+  // Off: `restricted-types` bans `readonly`, which these would ask for.
   "typescript/prefer-readonly": "off",
-  // Off: collides with the mutable AST node types every rule takes.
   "typescript/prefer-readonly-parameter-types": "off",
   // Off: collides with interface index signatures (`consistent-type-definitions`).
   "typescript/consistent-indexed-object-style": "off",
@@ -203,6 +205,7 @@ const plugin = {
     "no-disable-comments": noDisableCommentsRule,
     "no-asset-imports": noAssetImportsRule,
     "prefer-ascii": preferAsciiRule,
+    "restricted-types": restrictedTypesRule,
     "no-duplicate-interfaces": noDuplicateInterfacesRule,
     "no-duplicate-typeofs": noDuplicateTypeofsRule,
     "no-duplicate-types": noDuplicateTypesRule,
