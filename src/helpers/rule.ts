@@ -7,13 +7,19 @@ import type {
 } from "@eslint/core";
 import type { TSESTree } from "@typescript-eslint/types";
 
+/** Reads the text of a node, or of the whole file when no node is given. */
+export type GetText = (node?: TSESTree.Node) => string;
+
+/** Lists every comment in the file. */
+export type GetAllComments = () => TSESTree.Comment[];
+
 /**
  * The source code both hosts hand a rule: its text, plus the node text and
  * comment lookups ESLint and Oxlint each implement on it.
  */
 export interface ExplicitSourceCode extends TextSourceCode {
-  getText: (node?: TSESTree.Node) => string;
-  getAllComments: () => TSESTree.Comment[];
+  getText: GetText;
+  getAllComments: GetAllComments;
 }
 
 /**
