@@ -6,7 +6,7 @@
   },
   "exports": {
     ".": {
-      "types": "./src/root.ts",
+      "types": "./src/root-types.ts",
       "default": "./src/root.ts"
     },
     "./casing": "./src/casing.ts",

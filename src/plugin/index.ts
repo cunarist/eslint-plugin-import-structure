@@ -46,9 +46,10 @@ const MODULES: string[] = [
 /**
  * The `exports` preset - the rules about `package.json` `exports`.
  *
- * Keeps the package root light, and gives every exported entity one path.
+ * Keeps every export entry from loading the others, and gives every exported
+ * entity one path.
  */
-const EXPORTS: string[] = ["no-root-subpath-import", "no-duplicate-export-path"];
+const EXPORTS: string[] = ["no-cross-entry-import", "no-duplicate-export-path"];
 
 /** The flat configs at `plugin.configs`: `modules`, `exports`, and `all`. */
 interface ModulesConfigs {

@@ -11,11 +11,11 @@ import { enforceLayerOrderRule } from "./enforce-layer-order.ts";
 import { enforceModFileRule } from "./enforce-mod-file.ts";
 import { noAbsoluteImportRule } from "./no-absolute-import.ts";
 import { noBarrelBypassRule } from "./no-barrel-bypass.ts";
+import { noCrossEntryImportRule } from "./no-cross-entry-import.ts";
 import { noDuplicateExportPathRule } from "./no-duplicate-export-path.ts";
 import { noDuplicateImportSourceRule } from "./no-duplicate-import-source.ts";
 import { noParentImportRule } from "./no-parent-import.ts";
 import { noRelativeBypassRule } from "./no-relative-bypass.ts";
-import { noRootSubpathImportRule } from "./no-root-subpath-import.ts";
 import { noSelfImportRule } from "./no-self-import.ts";
 import { noWildcardImportRule } from "./no-wildcard-import.ts";
 import { preferAliasImportRule } from "./prefer-alias-import.ts";
@@ -32,11 +32,11 @@ export const rules: Map<string, ExplicitRule> = new Map([
   ["enforce-mod-file", enforceModFileRule],
   ["no-absolute-import", noAbsoluteImportRule],
   ["no-barrel-bypass", noBarrelBypassRule],
+  ["no-cross-entry-import", noCrossEntryImportRule],
   ["no-duplicate-export-path", noDuplicateExportPathRule],
   ["no-duplicate-import-source", noDuplicateImportSourceRule],
   ["no-parent-import", noParentImportRule],
   ["no-relative-bypass", noRelativeBypassRule],
-  ["no-root-subpath-import", noRootSubpathImportRule],
   ["no-self-import", noSelfImportRule],
   ["no-wildcard-import", noWildcardImportRule],
   ["prefer-alias-import", preferAliasImportRule],

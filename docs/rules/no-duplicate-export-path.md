@@ -8,10 +8,10 @@
 
 ## Rule Details
 
-When `my-package` and `my-package/casing` both export `toKebab`, code bases end
-up with both spellings, editors suggest either one, and removing one of them
-later is a breaking change. This rule gives everything a package exports one
-path.
+This rule keeps a package's API clear, with one path for each thing. When
+`my-package` and `my-package/casing` both export `toKebab`, code bases end up
+with both spellings, editors suggest either one, and removing one of them later
+is a breaking change.
 
 ```json
 {

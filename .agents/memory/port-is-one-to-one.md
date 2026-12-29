@@ -9,7 +9,7 @@ Anything that cannot be 1:1 is flagged to the user, not decided
 ([[plugin-port-exact-deno-rules]]).
 
 **The `exports` config came later.** The user asked on 2026-12-29 for 2 rules
-about `package.json` `exports`, `no-root-subpath-import` and
+about `package.json` `exports`, `no-cross-entry-import` and
 `no-duplicate-export-path`. They follow imports from file to file, which no
 ported rule does, so they parse other files with `oxc-parser`. Oxlint's
 `context.languageOptions.parser.parse` only throws "not implemented yet"
