@@ -10,15 +10,17 @@ and follow it before reasoning or responding.
 - **eslint-plugin-import-structure**: import rules that keep a module
   graph layered and free of cycles, with the order of `package.json` `imports`
   as the layer order. One ESLint plugin that also runs under Oxlint. Namespace
-  `import-structure`, 11 rules in one config, `modules`.
+  `import-structure`, 13 rules in 2 configs: `modules`, and `exports`, the
+  rules about `package.json` `exports`.
 - The package's only export is the default one, the plugin. Configs live at
-  `plugin.configs`: `modules` and `all` (every rule, built from the rule
+  `plugin.configs`: `modules`, `exports` and `all` (every rule, built from the rule
   registry). No `recommended`, no named exports.
 - Runs on Node.js 22.18+; Bun is not a supported target. Built with Vite+ (`vp`):
   Oxlint, Oxfmt, type checking, Vitest, tsdown.
 - Ported from the lint plugin of the `deno-import-check` JSR package (its
-  `./lint` entry). The published plugin mirrors exactly its 11 rules, nothing
-  added or removed. Its CLI was not ported.
+  `./lint` entry). The `modules` config mirrors exactly its 11 rules, nothing
+  added or removed. Its CLI was not ported. The 2 `exports` rules came later,
+  on the user's request of 2026-12-29.
 - Renamed twice; rule names never changed. On 2026-10-17 the scoped
   import-check package (config `import-check`) became the scoped modules
   package (config `modules`). On 2026-10-18 it became the unscoped
@@ -41,9 +43,9 @@ and follow it before reasoning or responding.
   included; there are no `.js`, `.mjs`, `.cjs`, `.jsx`, or `.tsx` files. The
   only other JSON files are the rule-test fixtures under
   `src/testing/fixture/`: its `package.json`, a nested one that proves the
-  config lookup stops at the nearest `package.json`, as Node.js does, and the
+  config lookup stops at the nearest `package.json`, as Node.js does, the
   `owned/`, `nested/`, and `overlap/` projects that pin the alias ownership
-  rule.
+  rule, and `exports/`, whose source files the `exports` rules read from disk.
 - `tsconfig.json` turns on exactly `strict`, `noUncheckedIndexedAccess`,
   `noPropertyAccessFromIndexSignature`, `noImplicitReturns`,
   `noUnusedLocals`, `noUnusedParameters`, `noImplicitOverride`,
@@ -75,6 +77,8 @@ and follow it before reasoning or responding.
   owns `scripts/`; `jsPlugins` stay path strings. Imports name `.ts` files
   (or `.js`, `.mts`, `.mjs` package subpaths), never JSON or other assets
   (`project/no-asset-imports`); rules read `package.json` with `node:fs`.
+  Only the `exports` rules open other source files. They parse them with
+  `oxc-parser`, since Oxlint gives rules no parser.
 - Local convention, stricter than the general alias rule and kept out of
   plugin code and docs: in this repo, `imports` aliases point only at a
   direct subfolder of `src/` (`"#helpers": "./src/helpers/index.ts"`). Code

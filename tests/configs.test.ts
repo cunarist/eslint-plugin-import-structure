@@ -4,10 +4,7 @@ import plugin from "#plugin";
 
 const NAMESPACE = "import-structure";
 
-/**
- * The rules this plugin was ported with, and nothing else. A repo-only
- * rule goes in `scripts/project-lint.ts`, never in the published plugin.
- */
+/** The rules this plugin was ported with. */
 const PORTED_RULES: string[] = [
   "enforce-import-order",
   "enforce-layer-order",
@@ -22,20 +19,38 @@ const PORTED_RULES: string[] = [
   "prefer-alias-import",
 ];
 
+/** The rules about `package.json` `exports`, added on request after the port. */
+const EXPORTS_RULES: string[] = ["no-cross-entry-import", "no-duplicate-export-path"];
+
+/** The rule ids a config turns on, without the namespace, sorted. */
+function idsOf(rules: object | undefined): string[] {
+  return Object.keys(rules ?? {})
+    .map((id) => id.slice(NAMESPACE.length + 1))
+    .toSorted();
+}
+
 describe("plugin.rules", () => {
-  it("holds exactly the 11 ported rules", () => {
-    expect(Object.keys(plugin.rules ?? {}).toSorted()).toEqual(PORTED_RULES);
+  // A repo-only rule goes in `scripts/project-lint.ts`, never in the published plugin.
+  it("holds exactly the ported rules and the exports rules", () => {
+    const expected = [...PORTED_RULES, ...EXPORTS_RULES].toSorted();
+    expect(Object.keys(plugin.rules ?? {}).toSorted()).toEqual(expected);
   });
 });
 
 describe("plugin.configs.all", () => {
   it("turns on every rule in the plugin", () => {
-    expect(Object.keys(plugin.configs.all.rules ?? {})).toHaveLength(11);
-    const ruleIds = Object.keys(plugin.rules ?? {}).map((id) => `${NAMESPACE}/${id}`);
-    expect(Object.keys(plugin.configs.all.rules ?? {}).toSorted()).toEqual(ruleIds.toSorted());
+    expect(idsOf(plugin.configs.all.rules)).toEqual(Object.keys(plugin.rules ?? {}).toSorted());
   });
 
-  it("equals the modules config, the only ported rule set", () => {
-    expect(plugin.configs.all.rules).toEqual(plugin.configs.modules.rules);
+  it("is the modules and exports configs together", () => {
+    const { all, exports, modules } = plugin.configs;
+    expect(all.rules).toEqual({ ...modules.rules, ...exports.rules });
+  });
+});
+
+describe("the other configs", () => {
+  it("hold their own rules", () => {
+    expect(idsOf(plugin.configs.modules.rules)).toEqual(PORTED_RULES);
+    expect(idsOf(plugin.configs.exports.rules)).toEqual(EXPORTS_RULES);
   });
 });

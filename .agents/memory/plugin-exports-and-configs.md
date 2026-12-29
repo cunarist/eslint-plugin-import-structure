@@ -17,10 +17,10 @@ description: The plugin is the package's only (default) export; one config per f
 
 ## Configs (2026-10-14)
 
-- **Exactly one config per former Deno plugin**, named after it, plus
-  **`all`**, which turns on every rule and is built from the registry so a new
-  rule joins it by itself. `tests/configs.test.ts` checks `all` equals the
-  union of the others.
+- **Exactly one config per former Deno plugin**, named after it, one per rule
+  category the user adds later (`exports`, 2026-12-29), plus **`all`**, which
+  turns on every rule and is built from the registry so a new rule joins it by
+  itself. `tests/configs.test.ts` checks `all` equals the union of the others.
 - **No `recommended`** config and no `meta.docs.recommended` flag.
 - A config is just a list of rule ids in `src/plugin/index.ts`, so one rule may sit
   in several configs. Each config is a flat config object carrying the plugin:

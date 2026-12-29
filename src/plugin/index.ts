@@ -1,12 +1,13 @@
 /**
  * `eslint-plugin-import-structure` - import rules that keep a module
  * graph free of cycles and clearly layered, with the order of the
- * `package.json` `imports` field as the layer order.
+ * `package.json` `imports` field as the layer order, and its `exports` field
+ * to one path per export.
  *
  * One plugin, namespace `import-structure`, so a rule id reads
  * `import-structure/enforce-layer-order`. Its configs are
- * `modules`, the rules it was ported with, and `all`, which turns on
- * every rule. The plugin is the only export; its configs
+ * `modules`, the rules it was ported with, `exports`, the rules about package
+ * exports, and `all`, which turns on every rule. The plugin is the only export; its configs
  * are at `plugin.configs`.
  *
  * This file is the package entry: `vp pack` builds it as `dist/index.js`.
@@ -42,9 +43,18 @@ const MODULES: string[] = [
   "enforce-layer-order",
 ];
 
-/** The flat configs at `plugin.configs`: `modules` and `all`. */
+/**
+ * The `exports` preset - the rules about `package.json` `exports`.
+ *
+ * Keeps every export entry from loading the others, and gives every exported
+ * entity one path.
+ */
+const EXPORTS: string[] = ["no-cross-entry-import", "no-duplicate-export-path"];
+
+/** The flat configs at `plugin.configs`: `modules`, `exports`, and `all`. */
 interface ModulesConfigs {
   modules: ConfigObject;
+  exports: ConfigObject;
   all: ConfigObject;
 }
 
@@ -82,12 +92,13 @@ function presetConfig(preset: string, ruleIds: string[]): ConfigObject {
 
 /**
  * The plugin, for ESLint `plugins` or Oxlint `jsPlugins`, and the package's
- * only export. Configs: `modules` holds the ported rules, and
- * `all` turns on every rule, so a new rule joins it by itself.
+ * only export. Configs: `modules` holds the ported rules,
+ * `exports` the rules about package exports, and `all` turns on every rule, so a new rule joins it by itself.
  */
 const plugin: ModulesPlugin = Object.assign(basePlugin, {
   configs: {
     modules: presetConfig("modules", MODULES),
+    exports: presetConfig("exports", EXPORTS),
     all: presetConfig("all", [...rules.keys()]),
   },
 });

@@ -4,9 +4,8 @@
  * its layers.
  */
 
-import { readFileSync, statSync } from "node:fs";
-
-import { normalizePath, parentDir, resolveFrom, stemName } from "./paths.ts";
+import { findPackageFile, type PackageFile, readPackageField } from "./package-json.ts";
+import { parentDir, resolveFrom, stemName } from "./paths.ts";
 
 /**
  * File name stems that mark a directory's public entry point. Compared
@@ -17,9 +16,6 @@ export const BARREL_STEMS: string[] = ["index"];
 
 /** Entry-point stems the `enforce-mod-file` rule rejects. */
 export const REJECTED_STEMS: string[] = ["mod"];
-
-/** The config file searched for in every directory up from a file. */
-const CONFIG_NAME = "package.json";
 
 /** A query or fragment suffix, which never names part of a path. */
 export const QUERY_PATTERN: RegExp = /[?#].*$/u;
@@ -63,17 +59,21 @@ export interface ModuleEntry {
   index: number;
 }
 
-/**
- * A `#`-prefixed subpath pattern with one `*`, such as `#utils/*`, which lets
- * importers reach files inside a module directly.
- */
-export interface PatternEntry {
+/** A `package.json` key with one `*`, split around it. */
+export interface PatternKey {
   /** The whole pattern key, such as `#utils/*`. */
   specifier: string;
   /** The key before its `*`, such as `#utils/`. */
   prefix: string;
   /** The key after its `*`, usually empty. */
   suffix: string;
+}
+
+/**
+ * A `#`-prefixed subpath pattern with one `*`, such as `#utils/*`, which lets
+ * importers reach files inside a module directly.
+ */
+export interface PatternEntry extends PatternKey {
   /**
    * The target as written, such as `./src/utils/*`, or `null` when the key
    * leads out of the project, to a package or through conditions. Such a
@@ -116,16 +116,6 @@ interface CachedConfig {
  */
 const configCache: Map<string, CachedConfig> = new Map();
 
-/** The modification time of a file, or `null` when it does not exist. */
-function modifiedAt(path: string): number | null {
-  try {
-    const stats = statSync(path, { throwIfNoEntry: false });
-    return stats?.isFile() === true ? stats.mtimeMs : null;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Walks up from a file to the nearest `package.json` and reads its
  * `#`-prefixed imports. Like Node.js, the search stops at that file even when
@@ -134,57 +124,19 @@ function modifiedAt(path: string): number | null {
  * tree, or when the nearest one cannot be read or declares no local `#` entry.
  */
 export function findImportsConfig(fromFile: string): ImportsConfig | null {
-  let dir = parentDir(normalizePath(fromFile));
-  for (;;) {
-    const configPath = `${dir}/${CONFIG_NAME}`;
-    const mtimeMs = modifiedAt(configPath);
-    if (mtimeMs !== null) {
-      return cachedConfig(configPath, dir, mtimeMs);
-    }
-    const parent = parentDir(dir);
-    if (parent === dir) {
-      return null;
-    }
-    dir = parent;
-  }
+  const file = findPackageFile(fromFile);
+  return file === null ? null : cachedConfig(file);
 }
 
 /** One config file, read through the cache. */
-function cachedConfig(
-  configPath: string,
-  configDir: string,
-  mtimeMs: number,
-): ImportsConfig | null {
-  const cached = configCache.get(configPath);
-  if (cached?.mtimeMs === mtimeMs) {
+function cachedConfig(file: PackageFile): ImportsConfig | null {
+  const cached = configCache.get(file.path);
+  if (cached?.mtimeMs === file.mtimeMs) {
     return cached.config;
   }
-  const config = readConfig(configPath, configDir);
-  configCache.set(configPath, { mtimeMs, config });
+  const config = readConfig(file.path, file.dir);
+  configCache.set(file.path, { mtimeMs: file.mtimeMs, config });
   return config;
-}
-
-/** The `imports` object of a parsed `package.json`, or `null` if it has none. */
-function importsField(parsed: unknown): object | null {
-  if (typeof parsed !== "object" || parsed === null) {
-    return null;
-  }
-  const imports: unknown = Reflect.get(parsed, "imports");
-  return typeof imports === "object" && imports !== null ? imports : null;
-}
-
-/**
- * Parses one config file and returns its `imports` object. `null` when the
- * file is unreadable, is not JSON, or has no `imports` object.
- */
-function readImportsField(configPath: string): object | null {
-  let parsed: unknown = null;
-  try {
-    parsed = JSON.parse(readFileSync(configPath, "utf8"));
-  } catch {
-    return null;
-  }
-  return importsField(parsed);
 }
 
 /**
@@ -232,8 +184,17 @@ function moduleEntry(
  * The order Node.js tries subpath patterns in: longest prefix first, then
  * longest key.
  */
-export function comparePatterns(left: PatternEntry, right: PatternEntry): number {
+export function comparePatterns(left: PatternKey, right: PatternKey): number {
   return right.prefix.length - left.prefix.length || right.specifier.length - left.specifier.length;
+}
+
+/** Whether a pattern key matches a specifier, which must have no query. */
+export function matchesPattern(pattern: PatternKey, specifier: string): boolean {
+  return (
+    specifier.length >= pattern.prefix.length + pattern.suffix.length &&
+    specifier.startsWith(pattern.prefix) &&
+    specifier.endsWith(pattern.suffix)
+  );
 }
 
 /**
@@ -265,8 +226,8 @@ function addImport(config: ImportsConfig, specifier: string, value: unknown): vo
  * unreadable, is not JSON, or has no local `#` entries.
  */
 function readConfig(configPath: string, configDir: string): ImportsConfig | null {
-  const imports = readImportsField(configPath);
-  if (imports === null) {
+  const imports = readPackageField(configPath, "imports");
+  if (typeof imports !== "object" || imports === null) {
     return null;
   }
   const config: ImportsConfig = {
