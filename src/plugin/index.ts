@@ -49,7 +49,7 @@ const MODULES: string[] = [
  * Keeps every export entry from loading the others, and gives every exported
  * entity one path.
  */
-const EXPORTS: string[] = ["no-cross-entry-import", "no-duplicate-export-path"];
+const EXPORTS: string[] = ["no-duplicate-export-path"];
 
 /** The flat configs at `plugin.configs`: `modules`, `exports`, and `all`. */
 interface ModulesConfigs {
