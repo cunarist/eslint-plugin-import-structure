@@ -10,6 +10,7 @@
       "default": "./src/root.ts"
     },
     "./casing": "./src/casing.ts",
+    "./declared": "./src/declared.d.ts",
     "./twice": "./src/twice.ts",
     "./again": "./src/twice.ts",
     "./facade": "./src/facade.ts",

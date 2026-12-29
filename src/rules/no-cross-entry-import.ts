@@ -8,20 +8,17 @@ import {
   findExportsConfig,
   findLoadChain,
   importPath,
+  isInsideDir,
   normalizePath,
   parseModule,
   resolveModule,
+  separatePath,
   spanLocation,
 } from "#helpers";
 
-/** The path of a file that does not lead to the linted entry too, or `null` without one. */
-function separatePath(config: ExportsConfig, file: string, ownPaths: string[]): string | null {
-  return exportPathsOf(config, file).find((path) => !ownPaths.includes(path)) ?? null;
-}
-
-/** A file as messages name it, relative to its package. */
+/** A file as messages name it, relative to its package when inside it. */
 function shortName(config: ExportsConfig, file: string): string {
-  return file.slice(config.configDir.length + 1);
+  return isInsideDir(file, config.configDir) ? file.slice(config.configDir.length + 1) : file;
 }
 
 /**
@@ -55,6 +52,8 @@ export const noCrossEntryImportRule: ExplicitRule = {
         if (config === null || entry === undefined) {
           return;
         }
+        // Nothing the entry itself loads is a detour, so no search goes back through it.
+        const cleared: Set<string> = new Set([file]);
         for (const { specifier, span } of parseModule(file, context.sourceCode.text).loads) {
           const start = resolveModule(file, specifier);
           const chain =
@@ -62,7 +61,7 @@ export const noCrossEntryImportRule: ExplicitRule = {
               ? null
               : findLoadChain(
                   start,
-                  file,
+                  cleared,
                   (loaded) => separatePath(config, loaded, ownPaths) !== null,
                 );
           const target = chain?.at(-1);

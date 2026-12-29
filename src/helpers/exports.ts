@@ -30,6 +30,8 @@ export interface ExportsConfig {
   exact: Map<string, string[]>;
   /** Patterns in the order Node.js tries them. */
   patterns: ExportPattern[];
+  /** The paths found so far for each file, which this map alone decides. */
+  pathsByFile: Map<string, string[]>;
 }
 
 /** A parsed `exports` map, and the modification time it was read at. */
@@ -56,15 +58,36 @@ export function findExportsConfig(fromFile: string): ExportsConfig | null {
   return config;
 }
 
-/** Every local target in an `exports` value, through conditions and fallbacks. */
+/** Whether Node.js accepts a string as a target inside the package. */
+function isLocalTarget(value: string): boolean {
+  const [start, ...segments] = value.split("/");
+  return (
+    start === "." && !segments.some((segment) => [".", "..", "node_modules"].includes(segment))
+  );
+}
+
+/**
+ * Every file an `exports` value can lead to, one per condition. As in
+ * Node.js, nothing after a `default` condition counts, nor anything in a list
+ * after its first plain path.
+ */
 function localTargets(configDir: string, value: unknown): string[] {
   if (typeof value === "string") {
-    return value.startsWith("./") ? [resolveFrom(configDir, value)] : [];
+    return isLocalTarget(value) ? [resolveFrom(configDir, value)] : [];
   }
   if (typeof value !== "object" || value === null) {
     return [];
   }
-  return Object.values(value).flatMap((nested) => localTargets(configDir, nested));
+  const isList = Array.isArray(value);
+  const targets: string[] = [];
+  for (const [key, nested] of Object.entries(value)) {
+    const found = localTargets(configDir, nested);
+    targets.push(...found);
+    if (isList ? typeof nested === "string" && found.length > 0 : key === "default") {
+      break;
+    }
+  }
+  return targets;
 }
 
 /**
@@ -94,13 +117,14 @@ function readExports(file: PackageFile): ExportsConfig | null {
     name: typeof name === "string" ? name : null,
     exact: new Map(),
     patterns: [],
+    pathsByFile: new Map(),
   };
   for (const [specifier, value] of entries) {
     const targets = [...new Set(localTargets(file.dir, value))];
     const star = specifier.indexOf("*");
     if (star === -1) {
       config.exact.set(specifier, targets);
-    } else {
+    } else if (star === specifier.lastIndexOf("*")) {
       const prefix = specifier.slice(0, star);
       config.patterns.push({ specifier, prefix, suffix: specifier.slice(star + 1), targets });
     }
@@ -115,7 +139,10 @@ export function resolveExportPath(config: ExportsConfig, path: string): string[]
   if (exact !== undefined) {
     return exact;
   }
-  const pattern = config.patterns.find((candidate) => matchesPattern(candidate, path));
+  // Node.js needs at least one character in place of the `*`.
+  const pattern = config.patterns.find(
+    (candidate) => path.length >= candidate.specifier.length && matchesPattern(candidate, path),
+  );
   if (pattern === undefined) {
     return [];
   }
@@ -139,9 +166,23 @@ function starOf(target: string, file: string): string | null {
   return parts.join(matched) === file ? matched : null;
 }
 
-/** Every `exports` path that leads to a file, such as `.` and `./casing`. */
+/**
+ * Every `exports` path that leads to a file, such as `.` and `./casing`. The
+ * `package.json` itself has none, since its key is there for tools.
+ */
 export function exportPathsOf(config: ExportsConfig, filePath: string): string[] {
   const file = normalizePath(filePath);
+  const known = config.pathsByFile.get(file);
+  if (known !== undefined) {
+    return known;
+  }
+  const paths = file === `${config.configDir}/package.json` ? [] : findPaths(config, file);
+  config.pathsByFile.set(file, paths);
+  return paths;
+}
+
+/** Looks up every `exports` path that leads to a file. */
+function findPaths(config: ExportsConfig, file: string): string[] {
   const paths: string[] = [];
   for (const [path, targets] of config.exact) {
     if (targets.includes(file)) {
@@ -150,6 +191,11 @@ export function exportPathsOf(config: ExportsConfig, filePath: string): string[]
   }
   for (const pattern of config.patterns) {
     for (const target of pattern.targets) {
+      // Without a `*` of its own, the target is behind every path of the pattern.
+      if (target === file) {
+        paths.push(pattern.specifier);
+        continue;
+      }
       const matched = starOf(target, file);
       const path = matched === null ? null : pattern.prefix + matched + pattern.suffix;
       // An exact key or a more specific pattern may send this path elsewhere.
@@ -179,14 +225,14 @@ function filesBelow(dir: string): string[] {
 /** Every file on disk that some `exports` path leads to. */
 export function exportedFiles(config: ExportsConfig): string[] {
   const files: Set<string> = new Set();
-  for (const target of [...config.exact.values()].flat()) {
-    if (modifiedAt(target) !== null) {
+  const patternTargets = config.patterns.flatMap((pattern) => pattern.targets);
+  for (const target of [...[...config.exact.values()].flat(), ...patternTargets]) {
+    if (!target.includes("*") && modifiedAt(target) !== null) {
       files.add(target);
     }
   }
   const dirs: Set<string> = new Set(
-    config.patterns
-      .flatMap((pattern) => pattern.targets)
+    patternTargets
       .filter((target) => target.includes("*"))
       .map((target) => parentDir(target.slice(0, target.indexOf("*") + 1))),
   );
@@ -202,6 +248,18 @@ export function exportedFiles(config: ExportsConfig): string[] {
     }
   }
   return [...files];
+}
+
+/**
+ * An `exports` path that leads to a file but is none of `ownPaths`, or `null`
+ * without one. Files behind the conditions of one key share its path.
+ */
+export function separatePath(
+  config: ExportsConfig,
+  file: string,
+  ownPaths: string[],
+): string | null {
+  return exportPathsOf(config, file).find((path) => !ownPaths.includes(path)) ?? null;
 }
 
 /** An `exports` path as a consumer writes it, such as `my-package/casing`. */

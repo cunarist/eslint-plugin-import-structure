@@ -87,6 +87,14 @@ testRule("no-cross-entry-import", noCrossEntryImportRule, {
       ...inRoot('import "./casing.ts";\nexport * from "./casing.ts";\n'),
       errors: [{ ...direct("exports-fixture/casing"), line: 1 }],
     },
+    // each import that loads one, even through the same file
+    {
+      ...inRoot('import "./library.ts";\nexport { show } from "#events";\n'),
+      errors: [
+        { messageId: "transitive", line: 1 },
+        { messageId: "transitive", line: 2 },
+      ],
+    },
     // through other files, a "#" alias included
     {
       ...inRoot(importLibrary),

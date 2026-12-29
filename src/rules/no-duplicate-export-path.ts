@@ -12,6 +12,7 @@ import {
   normalizePath,
   parseModule,
   ROOT_PATH,
+  separatePath,
   spanLocation,
 } from "#helpers";
 
@@ -56,15 +57,17 @@ export const noDuplicateExportPathRule: ExplicitRule = {
         if (passedOn.length === 0) {
           return;
         }
-        const others = exportedFiles(config).filter((other) => other !== file);
+        const others = exportedFiles(config).filter(
+          (other) => other !== file && separatePath(config, other, paths) !== null,
+        );
         const known = exposingFiles(others);
         for (const entry of passedOn) {
-          const repeated = entitiesOf(file, entry).find(({ id }) => known.has(id));
+          const repeated = entitiesOf(file, entry, exports).find(({ id }) => known.has(id));
           const other = repeated === undefined ? undefined : known.get(repeated.id);
           if (repeated === undefined || other === undefined) {
             continue;
           }
-          const path = importPath(config, exportPathsOf(config, other)[0] ?? ROOT_PATH);
+          const path = importPath(config, separatePath(config, other, paths) ?? ROOT_PATH);
           context.report({
             node,
             loc: spanLocation(context.sourceCode, entry.span),

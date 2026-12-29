@@ -1,0 +1,21 @@
+{
+  "name": "node-fixture",
+  "exports": {
+    "./*": "./src/*.ts",
+    "./internal*": null,
+    "./*/two/*": "./src/*/two.ts",
+    "./list": [
+      "./lib/first.ts",
+      "./lib/second.ts"
+    ],
+    "./same/*": "./lib/same.ts",
+    "./order": {
+      "browser": "./lib/early.ts",
+      "default": "./lib/default.ts",
+      "node": "./lib/late.ts"
+    },
+    "./up": "./lib/../lib/up.ts",
+    "./dep": "./node_modules/dep/index.ts",
+    "./package.json": "./package.json"
+  }
+}

@@ -20,15 +20,18 @@ const casingCode =
 
 testRule("no-duplicate-export-path", noDuplicateExportPathRule, {
   valid: [
-    // things no other path exposes, a namespace and another package included
+    // things no other path exposes, a namespace and another package included.
+    // `utility` also comes from the file behind another condition of the root.
     inRoot('export { utility } from "./utils/index.ts";\n'),
     inRoot('export { draw } from "./icons/draw-helper.ts";\n'),
-    inRoot('export * as hidden from "./hidden.ts";\n'),
     inRoot('export { readFileSync } from "node:fs";\nexport * from "node:path";\n'),
 
     // a new entity, whatever its name
     inRoot('export const casing = "own";\n'),
     inRoot('import { casing } from "./casing.ts";\nexport const x = casing;\n'),
+
+    // the file's own export wins over a name behind `export *`
+    inRoot('export * from "./casing.ts";\nexport const casing = "own";\n'),
 
     // the declaration stays silent, since the re-export adds the second path
     { code: 'export const casing = "kebab";\n', filename: fixture("exports/src/casing.ts") },
@@ -58,6 +61,22 @@ testRule("no-duplicate-export-path", noDuplicateExportPathRule, {
       errors: [repeated("casing", "casing")],
     },
     { ...inRoot('export * from "./casing.ts";\n'), errors: [repeated("casing", "casing")] },
+
+    // as a whole module, or a name inside one
+    {
+      ...inRoot('export * as style from "./casing.ts";\n'),
+      errors: [repeated("style", "casing")],
+    },
+    {
+      ...inRoot('import * as style from "./hidden.ts";\nexport { style };\n'),
+      errors: [repeated("style.hidden", "facade")],
+    },
+
+    // a declaration file, by the name of the script it describes
+    {
+      ...inRoot('export type { Declared } from "./declared.js";\n'),
+      errors: [repeated("Declared", "declared")],
+    },
 
     // an import passed on by a separate export, by name or as the default
     {

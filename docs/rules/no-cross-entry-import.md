@@ -40,6 +40,9 @@ them, whether it imports the module directly or through other files.
   `verbatimModuleSyntax`, `import { type A } from "./a.ts"` still loads the
   file, which typescript-eslint's `no-import-type-side-effects` covers.
 - A dynamic `import()` is fine too, since it loads nothing until it runs.
+- Only `import` and `export` statements are followed, not `require()`.
+- Any file with an entry counts, such as a style sheet, except `package.json`,
+  whose key is there for tools.
 - `exports` must lead to the source files. Where it leads to build output, such
   as `./dist/index.js`, no source file is an entry and the rule stays silent.
 - To fix a report, move the shared code into a file no key leads to, or close
@@ -58,7 +61,7 @@ Examples of **correct** code for this rule:
 
 ```ts
 // in ./src/index.ts
-export type { FormatOptions } from "./format.ts";
+import type { FormatOptions } from "./format.ts";
 // in ./src/charts/bar.ts
 import { scale } from "./scale.ts";
 ```

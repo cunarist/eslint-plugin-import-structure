@@ -26,6 +26,8 @@ is a breaking change.
 - Follows every re-export to the declaration, through files no path leads to,
   so a new name, `export *`, or an import exported by a separate statement
   does not hide a second path. Types count like values.
+- `export * as name` repeats the whole module, so it counts as a second path to
+  a module with a path of its own, and to every name in it.
 - Fires at the re-export, once per export specifier or `export *`. The
   declaration stays silent, since the re-export is what adds the second path.
   When 2 re-exports share a declaration no path leads to, both fire.
