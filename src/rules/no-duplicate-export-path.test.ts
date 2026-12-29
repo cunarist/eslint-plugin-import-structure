@@ -78,6 +78,12 @@ testRule("no-duplicate-export-path", noDuplicateExportPathRule, {
       errors: [repeated("Declared", "declared")],
     },
 
+    // a declaration file wins over a folder of the same name
+    {
+      ...inRoot('export type { Declared } from "./declared";\n'),
+      errors: [repeated("Declared", "declared")],
+    },
+
     // an import passed on by a separate export, by name or as the default
     {
       ...inRoot('import { casing } from "./casing.ts";\nexport { casing };\n'),

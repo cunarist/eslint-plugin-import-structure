@@ -43,6 +43,13 @@ testRule("no-cross-entry-import", noCrossEntryImportRule, {
     inRoot('import { type casing } from "./casing.ts";\nexport type X = typeof casing;\n'),
     inRoot('export { plain } from "./plain.ts";\n'),
 
+    // a declaration file loads nothing, as an entry and behind one
+    {
+      code: 'import { casing } from "./casing.ts";\nexport declare const x: typeof casing;\n',
+      filename: fixture("exports/src/declared.d.ts"),
+    },
+    inRoot('export { native } from "./native.js";\n'),
+
     // a dynamic import loads nothing until it runs
     inRoot('export const x = (): unknown => import("./casing.ts");\n'),
 

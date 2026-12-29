@@ -6,6 +6,7 @@ import {
   type ExplicitRule,
   exportedFiles,
   exportPathsOf,
+  type ExportTables,
   exposingFiles,
   findExportsConfig,
   importPath,
@@ -60,9 +61,10 @@ export const noDuplicateExportPathRule: ExplicitRule = {
         const others = exportedFiles(config).filter(
           (other) => other !== file && separatePath(config, other, paths) !== null,
         );
-        const known = exposingFiles(others);
+        const tables: ExportTables = new Map();
+        const known = exposingFiles(others, tables);
         for (const entry of passedOn) {
-          const repeated = entitiesOf(file, entry, exports).find(({ id }) => known.has(id));
+          const repeated = entitiesOf(file, entry, exports, tables).find(({ id }) => known.has(id));
           const other = repeated === undefined ? undefined : known.get(repeated.id);
           if (repeated === undefined || other === undefined) {
             continue;

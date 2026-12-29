@@ -12,16 +12,22 @@ import { moduleCandidates } from "./paths.ts";
 /** A TypeScript source file name, whose declaration file may stand in for it. */
 const SOURCE_PATTERN: RegExp = /\.(?<extension>[cm]?ts)$/u;
 
-/**
- * The first file on disk a path may name, in any spelling TypeScript
- * resolves, a folder's `index` file and declaration files included.
- */
-function findFile(path: string): string | null {
-  const sources = [...moduleCandidates(path), ...moduleCandidates(`${path}/index`)];
+/** The files a path may name, its declaration files last. */
+function fileCandidates(path: string): string[] {
+  const sources = moduleCandidates(path);
   const declarations = sources
     .filter((source) => SOURCE_PATTERN.test(source))
     .map((source) => source.replace(SOURCE_PATTERN, ".d.$<extension>"));
-  return [...sources, ...declarations].find((file) => modifiedAt(file) !== null) ?? null;
+  return [...sources, ...declarations];
+}
+
+/**
+ * The first file on disk a path may name, in any spelling TypeScript
+ * resolves, declaration files and then a folder's `index` file included.
+ */
+function findFile(path: string): string | null {
+  const candidates = [...fileCandidates(path), ...fileCandidates(`${path}/index`)];
+  return candidates.find((file) => modifiedAt(file) !== null) ?? null;
 }
 
 /**
@@ -97,32 +103,64 @@ function entity(name: string, origin: Origin): Entity {
   return { name, id: `${origin.module}#${origin.name}` };
 }
 
-/** Follows one name a module exports to its declaration, or `null` without one. */
-function findOrigin(file: string, name: string, seen: Set<string>): Origin | null {
-  const key = `${file}#${name}`;
-  if (seen.has(key)) {
-    return null;
-  }
-  seen.add(key);
-  const { exports } = readModule(file);
-  const own = exports.find((entry) => entry.name === name);
-  if (own !== undefined) {
-    return originOf(file, own, seen);
-  }
-  // As in JavaScript, `export *` never passes on the default export.
-  const stars = name === "default" ? [] : exports.filter((entry) => entry.name === null);
-  for (const star of stars) {
-    const target = star.source === null ? null : resolveModule(file, star.source);
-    const found = target === null ? null : findOrigin(target, name, seen);
-    if (found !== null) {
-      return found;
-    }
-  }
-  return null;
+/** One of a module's exported names, in the file that names it. */
+interface NamedExport {
+  file: string;
+  entry: ModuleExport;
 }
 
-/** Where the name one export entry of a file passes on or declares comes from. */
-function originOf(file: string, entry: ModuleExport, seen: Set<string>): Origin {
+/**
+ * The names modules export, by module and name. One lint of a file shares
+ * them, so a barrel many entries lead to is walked once.
+ */
+export type ExportTables = Map<string, Map<string, NamedExport>>;
+
+/** The names a module exports, those behind its `export *` lines included. */
+function exportTableOf(module: string, tables: ExportTables): Map<string, NamedExport> {
+  const known = tables.get(module);
+  if (known !== undefined) {
+    return known;
+  }
+  const table: Map<string, NamedExport> = new Map();
+  tables.set(module, table);
+  const seen: Set<string> = new Set();
+  const visit = (file: string): void => {
+    seen.add(file);
+    const { exports } = readModule(file);
+    for (const entry of exports) {
+      // As in JavaScript, `export *` never passes on the default export.
+      const isPassedOn = file === module || entry.name !== "default";
+      if (entry.name !== null && isPassedOn && !table.has(entry.name)) {
+        table.set(entry.name, { file, entry });
+      }
+    }
+    for (const { name, source } of exports) {
+      const target = name !== null || source === null ? null : resolveModule(file, source);
+      if (target !== null && !seen.has(target)) {
+        visit(target);
+      }
+    }
+  };
+  visit(module);
+  return table;
+}
+
+/** Follows one name a module exports to its declaration, or `null` without one. */
+function findOrigin(
+  module: string,
+  name: string,
+  tables: ExportTables,
+  seen: Set<string>,
+): Origin | null {
+  const key = `${module}#${name}`;
+  const found = seen.has(key) ? undefined : exportTableOf(module, tables).get(name);
+  seen.add(key);
+  return found === undefined ? null : originOf(found, tables, seen);
+}
+
+/** Where the name an export passes on or declares comes from. */
+function originOf(named: NamedExport, tables: ExportTables, seen: Set<string>): Origin {
+  const { file, entry } = named;
   const { origin: name, source } = entry;
   if (source === null) {
     return { module: file, name };
@@ -132,31 +170,14 @@ function originOf(file: string, entry: ModuleExport, seen: Set<string>): Origin 
     // A path to a missing file still names one place, unlike its spelling.
     return { module: resolveLocalSpecifier(file, source) ?? source, name };
   }
-  const origin = name === NAMESPACE_NAME ? null : findOrigin(target, name, seen);
+  const origin = name === NAMESPACE_NAME ? null : findOrigin(target, name, tables, seen);
   return origin ?? { module: target, name };
 }
 
-/** Every name some export entries of a file give, those behind `export *` included. */
-function namesOf(file: string, entries: ModuleExport[], seen: Set<string>): string[] {
-  return entries.flatMap((entry) => {
-    if (entry.name !== null) {
-      return [entry.name];
-    }
-    const target = entry.source === null ? null : resolveModule(file, entry.source);
-    if (target === null || seen.has(target)) {
-      return [];
-    }
-    seen.add(target);
-    const names = namesOf(target, readModule(target).exports, seen);
-    return names.filter((name) => name !== "default");
-  });
-}
-
 /** Every entity a module exports, each name behind `prefix`. */
-function membersOf(module: string, prefix: string): Entity[] {
-  const names = new Set(namesOf(module, readModule(module).exports, new Set([module])));
-  return [...names].map((name) =>
-    entity(prefix + name, findOrigin(module, name, new Set()) ?? { module, name }),
+function membersOf(module: string, prefix: string, tables: ExportTables): Entity[] {
+  return [...exportTableOf(module, tables)].map(([name, named]) =>
+    entity(prefix + name, originOf(named, tables, new Set([`${module}#${name}`]))),
   );
 }
 
@@ -166,11 +187,16 @@ function membersOf(module: string, prefix: string): Entity[] {
  * export itself, and for a namespace, the module and every name in it. An
  * `export *` from another package gives none, since its names are unknown.
  */
-export function entitiesOf(file: string, entry: ModuleExport, exports: ModuleExport[]): Entity[] {
+export function entitiesOf(
+  file: string,
+  entry: ModuleExport,
+  exports: ModuleExport[],
+  tables: ExportTables,
+): Entity[] {
   if (entry.name !== null) {
-    const origin = originOf(file, entry, new Set());
+    const origin = originOf({ file, entry }, tables, new Set());
     const members =
-      origin.name === NAMESPACE_NAME ? membersOf(origin.module, `${entry.name}.`) : [];
+      origin.name === NAMESPACE_NAME ? membersOf(origin.module, `${entry.name}.`, tables) : [];
     return [entity(entry.name, origin), ...members];
   }
   const target = entry.source === null ? null : resolveModule(file, entry.source);
@@ -178,17 +204,18 @@ export function entitiesOf(file: string, entry: ModuleExport, exports: ModuleExp
     return [];
   }
   const own = new Set(["default", ...exports.map(({ name }) => name)]);
-  return membersOf(target, "").filter(({ name }) => !own.has(name));
+  return membersOf(target, "", tables).filter(({ name }) => !own.has(name));
 }
 
 /** The first of these files that exposes each entity, by the entity's id. */
-export function exposingFiles(files: string[]): Map<string, string> {
+export function exposingFiles(files: string[], tables: ExportTables): Map<string, string> {
   const exposing: Map<string, string> = new Map();
   for (const file of files) {
     const { exports } = readModule(file);
     // A consumer of the file can also import it whole, as a namespace.
     const whole = entity(NAMESPACE_NAME, { module: file, name: NAMESPACE_NAME });
-    for (const { id } of [whole, ...exports.flatMap((entry) => entitiesOf(file, entry, exports))]) {
+    const entities = exports.flatMap((entry) => entitiesOf(file, entry, exports, tables));
+    for (const { id } of [whole, ...entities]) {
       if (!exposing.has(id)) {
         exposing.set(id, file);
       }

@@ -34,7 +34,8 @@ is a breaking change.
 - A file that 2 `exports` keys lead to fires once at its top, since lint cannot
   report on `package.json`. Conditions inside one key are one path.
 - A `null` target in `exports` closes a path, such as one a `*` pattern opens
-  for a helper.
+  for a helper. A `./*` pattern with a target such as `./src/*.browser.ts`
+  behind a condition also opens `./name.browser`, so close `./*.browser`.
 - Something re-exported from another package counts as well, but the names
   behind `export * from "other-package"` are unknown and never fire.
 - `exports` must lead to the source files. Where it leads to build output, such

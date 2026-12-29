@@ -40,7 +40,7 @@ export interface ModuleExport {
 
 /** The imports and exports of one module. */
 export interface ModuleRecord {
-  /** What loads with the module. Type-only and dynamic imports do not. */
+  /** What loads with the module. Type-only and dynamic imports do not, nor does a `.d.ts` file. */
   loads: ModuleLoad[];
   exports: ModuleExport[];
 }
@@ -56,6 +56,9 @@ const recordCache: Map<string, CachedRecord> = new Map();
 
 /** The extensions of the files that hold modules. */
 const SCRIPT_PATTERN: RegExp = /\.[cm]?[jt]sx?$/u;
+
+/** The declaration files, which describe a module and load nothing themselves. */
+const DECLARATION_PATTERN: RegExp = /\.d\.[cm]?ts$/u;
 
 /** What an exported or imported name is called, `default` for the default one. */
 function nameOf(kind: string, name: string | null | undefined): string {
@@ -112,7 +115,7 @@ export function parseModule(filename: string, code: string): ModuleRecord {
   const { staticExports, staticImports } = parseSync(filename, code).module;
   const entries = staticExports.flatMap((statement) => statement.entries);
   return {
-    loads: moduleLoads(staticImports, entries),
+    loads: DECLARATION_PATTERN.test(filename) ? [] : moduleLoads(staticImports, entries),
     exports: entries.map((entry) => moduleExport(entry, staticImports)),
   };
 }

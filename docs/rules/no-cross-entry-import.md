@@ -38,7 +38,8 @@ them, whether it imports the module directly or through other files.
   conditions is not followed.
 - Type-only imports and exports load nothing, so they are fine. Under
   `verbatimModuleSyntax`, `import { type A } from "./a.ts"` still loads the
-  file, which typescript-eslint's `no-import-type-side-effects` covers.
+  file, which typescript-eslint's `no-import-type-side-effects` covers. A
+  `.d.ts` file loads nothing at all.
 - A dynamic `import()` is fine too, since it loads nothing until it runs.
 - Only `import` and `export` statements are followed, not `require()`.
 - Any file with an entry counts, such as a style sheet, except `package.json`,
