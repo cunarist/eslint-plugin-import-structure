@@ -13,7 +13,7 @@ Worse, it hides until something shuffles the import order.
 
 Here, each `#` alias is a module with one front door, and the alias order is a one-way layer order.
 A module imports only the modules listed below it, so cycles between modules can't form in the first place.
-Unlike cycle detectors that walk the whole import graph, each rule checks one file against the declared layers, so it stays fast and the error names the alias to fix.
+Unlike cycle detectors that walk the whole import graph, each layer rule checks one file against the declared layers, so it stays fast and the error names the alias to fix.
 
 `package.json` becomes your architecture map.
 
@@ -73,8 +73,9 @@ import { hash } from "./hash.ts"; // ✅ a sibling in the same module
 
 ## Configs and rules
 
-- `modules`: every rule below, all at `error`.
-- `all`: every rule, including rules added later. Today it equals `modules`.
+- `modules`: the rules about imports between modules, all at `error`.
+- `exports`: the rules about `package.json` `exports`, for published packages.
+- `all`: every rule, including rules added later.
 
 No rule takes options.
 
@@ -117,12 +118,33 @@ import { sub } from "#a/sub/x.ts"; // ❌ deeper alias specifier; use "#a-sub"
 
 The other rules (import order, duplicate sources, wildcards, absolute paths, self-imports) are not about aliases and apply to every file.
 
+### Exports
+
+A package's `exports` field decides how consumers import it, and 2 rules keep it clean.
+Both need `exports` to lead to source files, and stay silent where it leads to build output.
+
+```jsonc
+"exports": {
+  ".": "./src/index.ts",
+  "./components/*": "./src/components/*.ts",
+  "./components/registry": null, // closed, so only the root exports it
+}
+```
+
+```ts
+// in src/index.ts
+export { Button } from "./components/button.ts"; // ❌ loads a module with its own path (no-root-subpath-import)
+export type { Size } from "./components/button.ts"; // ❌ a second path for Size (no-duplicate-export-path)
+export { register } from "./components/registry.ts"; // ✅
+```
+
 ### Rules
 
 <!-- prettier-ignore-start -->
 <!-- begin auto-generated rules list -->
 
 💼 [Configurations](https://github.com/cunarist/eslint-plugin-import-structure#configs-and-rules) enabled in.\
+📦 Set in the `exports` [configuration](https://github.com/cunarist/eslint-plugin-import-structure#configs-and-rules).\
 🧭 Set in the `modules` [configuration](https://github.com/cunarist/eslint-plugin-import-structure#configs-and-rules).\
 🔧 Automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/user-guide/command-line-interface#--fix).\
 💡 Manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
@@ -134,9 +156,11 @@ The other rules (import order, duplicate sources, wildcards, absolute paths, sel
 | [enforce-mod-file](docs/rules/enforce-mod-file.md)                     | Enforce `index.ts` as the name of module entry points                                                         | 🧭 |    |    |
 | [no-absolute-import](docs/rules/no-absolute-import.md)                 | Disallow absolute paths and `file:` URLs as module specifiers                                                 | 🧭 |    |    |
 | [no-barrel-bypass](docs/rules/no-barrel-bypass.md)                     | Disallow `#` specifiers deeper than an alias                                                                  | 🧭 |    | 💡 |
+| [no-duplicate-export-path](docs/rules/no-duplicate-export-path.md)     | Disallow exporting the same thing from more than one package path                                             | 📦 |    |    |
 | [no-duplicate-import-source](docs/rules/no-duplicate-import-source.md) | Disallow separate import declarations from the same source                                                    | 🧭 |    |    |
 | [no-parent-import](docs/rules/no-parent-import.md)                     | Disallow parent-relative module specifiers                                                                    | 🧭 | 🔧 |    |
 | [no-relative-bypass](docs/rules/no-relative-bypass.md)                 | Disallow relative specifiers that reach into an alias's area from outside it or past a subfolder's index file | 🧭 |    |    |
+| [no-root-subpath-import](docs/rules/no-root-subpath-import.md)         | Disallow the package root from loading a module that has its own path in `package.json` `exports`             | 📦 |    |    |
 | [no-self-import](docs/rules/no-self-import.md)                         | Disallow a module from importing itself                                                                       | 🧭 |    |    |
 | [no-wildcard-import](docs/rules/no-wildcard-import.md)                 | Disallow namespace imports                                                                                    | 🧭 |    |    |
 | [prefer-alias-import](docs/rules/prefer-alias-import.md)               | Require the `#` alias for a module that `package.json` declares                                               | 🧭 | 🔧 |    |

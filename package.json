@@ -37,7 +37,8 @@
     "docs": "eslint-doc-generator"
   },
   "dependencies": {
-    "@eslint/core": "^0.17.0"
+    "@eslint/core": "^0.17.0",
+    "oxc-parser": "^0.165.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
@@ -64,6 +65,10 @@
       [
         "modules",
         "🧭"
+      ],
+      [
+        "exports",
+        "📦"
       ]
     ],
     "ignoreConfig": [

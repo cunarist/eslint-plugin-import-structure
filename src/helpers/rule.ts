@@ -13,6 +13,9 @@ export type GetText = (node?: TSESTree.Node) => string;
 /** Lists every comment in the file. */
 export type GetAllComments = () => TSESTree.Comment[];
 
+/** Finds the line and column of an offset in the file. */
+export type GetLocFromIndex = (index: number) => TSESTree.Position;
+
 /**
  * The source code both hosts hand a rule: its text, plus the node text and
  * comment lookups ESLint and Oxlint each implement on it.
@@ -20,6 +23,7 @@ export type GetAllComments = () => TSESTree.Comment[];
 export interface ExplicitSourceCode extends TextSourceCode {
   getText: GetText;
   getAllComments: GetAllComments;
+  getLocFromIndex: GetLocFromIndex;
 }
 
 /**

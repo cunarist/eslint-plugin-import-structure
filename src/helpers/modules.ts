@@ -15,6 +15,7 @@
 import {
   findImportsConfig,
   type ImportsConfig,
+  matchesPattern,
   type ModuleEntry,
   type PatternEntry,
   QUERY_PATTERN,
@@ -174,16 +175,7 @@ export function findPatternEntry(config: ImportsConfig, specifier: string): Patt
   if (config.bySpecifier.has(bare) || config.foreignSpecifiers.has(bare)) {
     return null;
   }
-  for (const pattern of config.patterns) {
-    if (
-      bare.length >= pattern.prefix.length + pattern.suffix.length &&
-      bare.startsWith(pattern.prefix) &&
-      bare.endsWith(pattern.suffix)
-    ) {
-      return pattern;
-    }
-  }
-  return null;
+  return config.patterns.find((pattern) => matchesPattern(pattern, bare)) ?? null;
 }
 
 /**

@@ -1,0 +1,21 @@
+{
+  "name": "exports-fixture",
+  "type": "module",
+  "imports": {
+    "#events": "./src/events/index.ts"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/root.ts",
+      "default": "./src/root.ts"
+    },
+    "./casing": "./src/casing.ts",
+    "./twice": "./src/twice.ts",
+    "./again": "./src/twice.ts",
+    "./facade": "./src/facade.ts",
+    "./events/*": "./src/events/*.ts",
+    "./events/index": null,
+    "./icons/*": "./src/icons/*.ts",
+    "./icons/*-helper": null
+  }
+}
