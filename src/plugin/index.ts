@@ -72,7 +72,7 @@ const basePlugin: Plugin = {
     // only `.ts` imports. A release bumps both; `tests/package-meta.test.ts`
     // fails if they drift apart.
     name: "eslint-plugin-import-structure",
-    version: "0.14.0",
+    version: "0.15.0",
     namespace: NAMESPACE,
   },
   rules: Object.fromEntries(rules),
