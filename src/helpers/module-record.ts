@@ -1,6 +1,6 @@
 /**
- * What a module imports and exports, read with `oxc-parser`. The rules that
- * follow a module into other files need this, since a linter hands a rule only
+ * What a module exports, read with `oxc-parser`. A rule that
+ * follows an export into other files needs this, since a linter hands it only
  * the file it is linting, and Oxlint offers rules no parser.
  */
 
@@ -18,12 +18,6 @@ export interface TextSpan {
   end: number;
 }
 
-/** A module that loads with the file, found at the specifier's `span`. */
-export interface ModuleLoad {
-  specifier: string;
-  span: TextSpan;
-}
-
 /** One exported name, or every name of another module. */
 export interface ModuleExport {
   /** The exported name, or `null` for `export * from`. */
@@ -38,27 +32,17 @@ export interface ModuleExport {
   span: TextSpan;
 }
 
-/** The imports and exports of one module. */
-export interface ModuleRecord {
-  /** What loads with the module. Type-only and dynamic imports do not, nor does a `.d.ts` file. */
-  loads: ModuleLoad[];
+/** The exports of one module, and the modification time they were read at. */
+interface CachedExports {
+  mtimeMs: number;
   exports: ModuleExport[];
 }
 
-/** A module record, and the modification time it was read at. */
-interface CachedRecord {
-  mtimeMs: number;
-  record: ModuleRecord;
-}
-
-/** Records keyed by file path, reused while the file is unchanged. */
-const recordCache: Map<string, CachedRecord> = new Map();
+/** Exports keyed by file path, reused while the file is unchanged. */
+const exportCache: Map<string, CachedExports> = new Map();
 
 /** The extensions of the files that hold modules. */
 const SCRIPT_PATTERN: RegExp = /\.[cm]?[jt]sx?$/u;
-
-/** The declaration files, which describe a module and load nothing themselves. */
-const DECLARATION_PATTERN: RegExp = /\.d\.[cm]?ts$/u;
 
 /** What an exported or imported name is called, `default` for the default one. */
 function nameOf(kind: string, name: string | null | undefined): string {
@@ -90,47 +74,28 @@ function moduleExport(entry: StaticExportEntry, imports: StaticImport[]): Module
   return { name, source: null, origin: localName.name ?? "default", span };
 }
 
-/** The modules a file loads, each once, at the first statement that names it. */
-function moduleLoads(imports: StaticImport[], exports: StaticExportEntry[]): ModuleLoad[] {
-  const loads: Map<string, ModuleLoad> = new Map();
-  for (const { entries, moduleRequest } of imports) {
-    const isTypeOnly = entries.length > 0 && entries.every((entry) => entry.isType);
-    if (!isTypeOnly && !loads.has(moduleRequest.value)) {
-      loads.set(moduleRequest.value, { specifier: moduleRequest.value, span: moduleRequest });
-    }
-  }
-  for (const { isType, moduleRequest } of exports) {
-    if (!isType && moduleRequest !== null && !loads.has(moduleRequest.value)) {
-      loads.set(moduleRequest.value, { specifier: moduleRequest.value, span: moduleRequest });
-    }
-  }
-  return [...loads.values()];
-}
-
-/** Reads the imports and exports out of a module's source text. */
-export function parseModule(filename: string, code: string): ModuleRecord {
+/** Reads the exports out of a module's source text. */
+export function parseExports(filename: string, code: string): ModuleExport[] {
   if (!SCRIPT_PATTERN.test(filename)) {
-    return { loads: [], exports: [] };
+    return [];
   }
   const { staticExports, staticImports } = parseSync(filename, code).module;
-  const entries = staticExports.flatMap((statement) => statement.entries);
-  return {
-    loads: DECLARATION_PATTERN.test(filename) ? [] : moduleLoads(staticImports, entries),
-    exports: entries.map((entry) => moduleExport(entry, staticImports)),
-  };
+  return staticExports.flatMap(({ entries }) =>
+    entries.map((entry) => moduleExport(entry, staticImports)),
+  );
 }
 
-/** The imports and exports of a file on disk, none when it cannot be read. */
-export function readModule(path: string): ModuleRecord {
+/** The exports of a file on disk, none when it cannot be read. */
+export function readExports(path: string): ModuleExport[] {
   const mtimeMs = modifiedAt(path);
   if (mtimeMs === null) {
-    return { loads: [], exports: [] };
+    return [];
   }
-  const cached = recordCache.get(path);
+  const cached = exportCache.get(path);
   if (cached?.mtimeMs === mtimeMs) {
-    return cached.record;
+    return cached.exports;
   }
-  const record = parseModule(path, readFileSync(path, "utf8"));
-  recordCache.set(path, { mtimeMs, record });
-  return record;
+  const exports = parseExports(path, readFileSync(path, "utf8"));
+  exportCache.set(path, { mtimeMs, exports });
+  return exports;
 }

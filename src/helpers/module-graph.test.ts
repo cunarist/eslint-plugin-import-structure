@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { entitiesOf } from "./module-graph.ts";
-import { parseModule } from "./module-record.ts";
+import { parseExports } from "./module-record.ts";
 
 /** The ids of what `code` exports when it sits in `file`, which need not exist. */
 function idsOf(file: string, code: string): string[] {
-  const { exports } = parseModule(file, code);
+  const exports = parseExports(file, code);
   return exports
     .flatMap((entry) => entitiesOf(file, entry, exports, new Map()))
     .map(({ id }) => id);

@@ -41,8 +41,8 @@ const FILENAME: string = path.resolve("example.ts");
 
 /**
  * The fixture project: a `package.json` whose `imports` the rules read from
- * disk. Only the files under `exports/` need to exist, since only the rules
- * about package exports open other source files.
+ * disk. Only the files under `exports/` need to exist, since only
+ * `no-duplicate-export-path` opens other source files.
  */
 const FIXTURE_URL: URL = new URL("fixture/", import.meta.url);
 

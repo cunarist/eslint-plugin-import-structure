@@ -1,0 +1,16 @@
+{
+  "name": "wildcard",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts",
+    "./widgets/*": "./widgets/*/index.ts",
+    "./closed/*": null,
+    "./single/*": "./single/one.ts",
+    "./icons/*": {
+      "browser": "./browser/*.ts",
+      "default": "./icons/*.ts"
+    },
+    "./shapes/*": "./shapes/shape-*.ts"
+  }
+}

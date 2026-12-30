@@ -1,10 +1,10 @@
 /**
- * Follows specifiers from file to file on disk: which file one names, what a
- * module loads through others, and where an exported name is declared.
+ * Follows specifiers from file to file on disk: which file one names,
+ * and where an exported name is declared.
  */
 
 import { findExportsConfig, resolveSelfImport } from "./exports.ts";
-import { type ModuleExport, NAMESPACE_NAME, readModule } from "./module-record.ts";
+import { type ModuleExport, NAMESPACE_NAME, readExports } from "./module-record.ts";
 import { resolveLocalSpecifier } from "./modules.ts";
 import { modifiedAt } from "./package-json.ts";
 import { moduleCandidates } from "./paths.ts";
@@ -35,7 +35,7 @@ function findFile(path: string): string | null {
  * `null` for other packages, for files that do not exist, and for a `#` alias
  * that leads through conditions.
  */
-export function resolveModule(fromFile: string, specifier: string): string | null {
+function resolveModule(fromFile: string, specifier: string): string | null {
   const local = resolveLocalSpecifier(fromFile, specifier);
   if (local !== null) {
     return findFile(local);
@@ -43,43 +43,6 @@ export function resolveModule(fromFile: string, specifier: string): string | nul
   const config = findExportsConfig(fromFile);
   const targets = config === null ? [] : resolveSelfImport(config, specifier);
   return targets.map((target) => findFile(target)).find((file) => file !== null) ?? null;
-}
-
-/** Whether a search has found its file. */
-type FileCheck = (file: string) => boolean;
-
-/**
- * The shortest chain of files, starting with `start`, that loads a file
- * `isWanted` accepts, that file last. Returns `null` when none does, and adds
- * every file it went through to `cleared`, which a later search skips.
- */
-export function findLoadChain(
-  start: string,
-  cleared: Set<string>,
-  isWanted: FileCheck,
-): string[] | null {
-  const seen: Set<string> = new Set([start]);
-  const queue: string[][] = cleared.has(start) ? [] : [[start]];
-  for (const chain of queue) {
-    const file = chain.at(-1) ?? start;
-    if (isWanted(file)) {
-      return chain;
-    }
-    for (const { specifier } of readModule(file).loads) {
-      // A path already visited as written needs no look at the disk.
-      const local = resolveLocalSpecifier(file, specifier);
-      const isKnown = local !== null && (seen.has(local) || cleared.has(local));
-      const next = isKnown ? null : resolveModule(file, specifier);
-      if (next !== null && !seen.has(next) && !cleared.has(next)) {
-        seen.add(next);
-        queue.push([...chain, next]);
-      }
-    }
-  }
-  for (const file of seen) {
-    cleared.add(file);
-  }
-  return null;
 }
 
 /** Where an exported name is declared. */
@@ -126,7 +89,7 @@ function exportTableOf(module: string, tables: ExportTables): Map<string, NamedE
   const seen: Set<string> = new Set();
   const visit = (file: string): void => {
     seen.add(file);
-    const { exports } = readModule(file);
+    const exports = readExports(file);
     for (const entry of exports) {
       // As in JavaScript, `export *` never passes on the default export.
       const isPassedOn = file === module || entry.name !== "default";
@@ -211,7 +174,7 @@ export function entitiesOf(
 export function exposingFiles(files: string[], tables: ExportTables): Map<string, string> {
   const exposing: Map<string, string> = new Map();
   for (const file of files) {
-    const { exports } = readModule(file);
+    const exports = readExports(file);
     // A consumer of the file can also import it whole, as a namespace.
     const whole = entity(NAMESPACE_NAME, { module: file, name: NAMESPACE_NAME });
     const entities = exports.flatMap((entry) => entitiesOf(file, entry, exports, tables));

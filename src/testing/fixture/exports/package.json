@@ -2,7 +2,7 @@
   "name": "exports-fixture",
   "type": "module",
   "imports": {
-    "#events": "./src/events/index.ts"
+    "#events": "./src/events/all.ts"
   },
   "exports": {
     ".": {
@@ -15,7 +15,7 @@
     "./again": "./src/twice.ts",
     "./facade": "./src/facade.ts",
     "./events/*": "./src/events/*.ts",
-    "./events/index": null,
+    "./events/all": null,
     "./icons/*": "./src/icons/*.ts",
     "./icons/*-helper": null
   }

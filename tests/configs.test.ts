@@ -20,7 +20,7 @@ const PORTED_RULES: string[] = [
 ];
 
 /** The rules about `package.json` `exports`, added on request after the port. */
-const EXPORTS_RULES: string[] = ["no-cross-entry-import", "no-duplicate-export-path"];
+const EXPORTS_RULES: string[] = ["no-duplicate-export-path", "no-wildcard-export-index"];
 
 /** The rule ids a config turns on, without the namespace, sorted. */
 function idsOf(rules: object | undefined): string[] {

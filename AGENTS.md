@@ -45,7 +45,7 @@ and follow it before reasoning or responding.
   `src/testing/fixture/`: its `package.json`, a nested one that proves the
   config lookup stops at the nearest `package.json`, as Node.js does, the
   `owned/`, `nested/`, and `overlap/` projects that pin the alias ownership
-  rule, and `exports/`, whose source files the `exports` rules read from disk.
+  rule, and `exports/`, whose source files `no-duplicate-export-path` reads from disk.
 - `tsconfig.json` turns on exactly `strict`, `noUncheckedIndexedAccess`,
   `noPropertyAccessFromIndexSignature`, `noImplicitReturns`,
   `noUnusedLocals`, `noUnusedParameters`, `noImplicitOverride`,
@@ -77,7 +77,7 @@ and follow it before reasoning or responding.
   owns `scripts/`; `jsPlugins` stay path strings. Imports name `.ts` files
   (or `.js`, `.mts`, `.mjs` package subpaths), never JSON or other assets
   (`project/no-asset-imports`); rules read `package.json` with `node:fs`.
-  Only the `exports` rules open other source files. They parse them with
+  Only `no-duplicate-export-path` opens other source files. It parses them with
   `oxc-parser`, since Oxlint gives rules no parser.
 - Local convention, stricter than the general alias rule and kept out of
   plugin code and docs: in this repo, `imports` aliases point only at a

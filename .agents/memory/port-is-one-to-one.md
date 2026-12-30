@@ -8,12 +8,18 @@ same names, nothing added or removed; `tests/configs.test.ts` pins the list.
 Anything that cannot be 1:1 is flagged to the user, not decided
 ([[plugin-port-exact-deno-rules]]).
 
-**The `exports` config came later.** The user asked on 2026-12-29 for 2 rules
-about `package.json` `exports`, `no-cross-entry-import` and
-`no-duplicate-export-path`. They follow imports from file to file, which no
-ported rule does, so they parse other files with `oxc-parser`. Oxlint's
+**The `exports` config came later.** The user asked on 2026-12-29 for rules
+about `package.json` `exports`. `no-duplicate-export-path` follows exports from
+file to file, which no ported rule does, so it parses other files with
+`oxc-parser`. Oxlint's
 `context.languageOptions.parser.parse` only throws "not implemented yet"
 (checked with Oxlint 1.87), so a rule cannot borrow the host's parser.
+`no-wildcard-export-index` only looks at paths. `no-cross-entry-import` shipped
+in 0.14.0 and was removed in 0.15.0, since the user found that it flags real
+dependencies, such as a copy button that needs the icon either way. Don't bring
+it back. The user also decided that `no-wildcard-export-index` has no
+exceptions, not even for the package's root entry, and that
+`no-relative-bypass` stays as it is for files in such a folder.
 
 **The CLI was not ported.** It resolved the whole module graph with
 `@deno/loader` and reported cycles, `#` aliases sharing a target, and unused

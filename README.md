@@ -120,23 +120,25 @@ The other rules (import order, duplicate sources, wildcards, absolute paths, sel
 
 ### Exports
 
-Tree shaking does not always work, so each entry of a package should load only what it needs, and each thing it exports should have one path.
+Each thing a package exports should have one path, and importing one file of a folder should not load the rest of it.
 2 rules check that against the `exports` field.
 Both need `exports` to lead to source files, and stay silent where it leads to build output.
 
 ```jsonc
 "exports": {
-  ".": "./src/index.ts",
+  ".": "./src/main.ts",
   "./components/*": "./src/components/*.ts",
   "./components/registry": null, // closed, so only the root exports it
 }
 ```
 
 ```ts
-// in src/index.ts
-export { Button } from "./components/button.ts"; // ❌ loads another entry (no-cross-entry-import)
-export type { Size } from "./components/button.ts"; // ❌ a second path for Size (no-duplicate-export-path)
+// in src/main.ts
+export { Button } from "./components/button.ts"; // ❌ a second path for Button (no-duplicate-export-path)
 export { register } from "./components/registry.ts"; // ✅
+
+// in src/components/index.ts, whatever it holds
+export { Button } from "./button.ts"; // ❌ a barrel over a wildcard folder (no-wildcard-export-index)
 ```
 
 ### Rules
@@ -157,12 +159,12 @@ export { register } from "./components/registry.ts"; // ✅
 | [enforce-mod-file](docs/rules/enforce-mod-file.md)                     | Enforce `index.ts` as the name of module entry points                                                         | 🧭 |    |    |
 | [no-absolute-import](docs/rules/no-absolute-import.md)                 | Disallow absolute paths and `file:` URLs as module specifiers                                                 | 🧭 |    |    |
 | [no-barrel-bypass](docs/rules/no-barrel-bypass.md)                     | Disallow `#` specifiers deeper than an alias                                                                  | 🧭 |    | 💡 |
-| [no-cross-entry-import](docs/rules/no-cross-entry-import.md)           | Disallow a `package.json` `exports` entry from loading a module that has its own entry                        | 📦 |    |    |
 | [no-duplicate-export-path](docs/rules/no-duplicate-export-path.md)     | Disallow exporting the same thing from more than one package path                                             | 📦 |    |    |
 | [no-duplicate-import-source](docs/rules/no-duplicate-import-source.md) | Disallow separate import declarations from the same source                                                    | 🧭 |    |    |
 | [no-parent-import](docs/rules/no-parent-import.md)                     | Disallow parent-relative module specifiers                                                                    | 🧭 | 🔧 |    |
 | [no-relative-bypass](docs/rules/no-relative-bypass.md)                 | Disallow relative specifiers that reach into an alias's area from outside it or past a subfolder's index file | 🧭 |    |    |
 | [no-self-import](docs/rules/no-self-import.md)                         | Disallow a module from importing itself                                                                       | 🧭 |    |    |
+| [no-wildcard-export-index](docs/rules/no-wildcard-export-index.md)     | Disallow an index file at the top of a folder a wildcard `package.json` `exports` path points into            | 📦 |    |    |
 | [no-wildcard-import](docs/rules/no-wildcard-import.md)                 | Disallow namespace imports                                                                                    | 🧭 |    |    |
 | [prefer-alias-import](docs/rules/prefer-alias-import.md)               | Require the `#` alias for a module that `package.json` declares                                               | 🧭 | 🔧 |    |
 

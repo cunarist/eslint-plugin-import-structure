@@ -11,7 +11,7 @@ import {
   findExportsConfig,
   importPath,
   normalizePath,
-  parseModule,
+  parseExports,
   ROOT_PATH,
   separatePath,
   spanLocation,
@@ -53,7 +53,7 @@ export const noDuplicateExportPathRule: ExplicitRule = {
             data: { paths: paths.map((path) => importPath(config, path)).join(", ") },
           });
         }
-        const { exports } = parseModule(file, context.sourceCode.text);
+        const exports = parseExports(file, context.sourceCode.text);
         const passedOn = exports.filter((entry) => entry.source !== null);
         if (passedOn.length === 0) {
           return;
