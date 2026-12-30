@@ -168,10 +168,11 @@ export function testRule(name: string, rule: TestedRule, cases: RuleCases): void
   });
 }
 
+type EslintExpectedErrors = EslintRuleTester.InvalidTestCase["errors"];
+type OxlintExpectedErrors = OxlintRuleTester.InvalidTestCase["errors"];
+
 /** ESLint's expected errors, with columns shifted to Oxlint's 0-based count. */
-function oxlintErrors(
-  errors: EslintRuleTester.InvalidTestCase["errors"],
-): OxlintRuleTester.InvalidTestCase["errors"] {
+function oxlintErrors(errors: EslintExpectedErrors): OxlintExpectedErrors {
   if (typeof errors === "number") {
     return errors;
   }
