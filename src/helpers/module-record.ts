@@ -1,6 +1,6 @@
 /**
- * What a module exports, read with `oxc-parser`. The rules that
- * follow an export into other files need this, since a linter hands a rule only
+ * What a module exports, read with `oxc-parser`. A rule that
+ * follows an export into other files needs this, since a linter hands it only
  * the file it is linting, and Oxlint offers rules no parser.
  */
 

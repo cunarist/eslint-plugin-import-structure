@@ -24,18 +24,22 @@ consumers and the package's own code import the specific file they need.
 }
 ```
 
-- Fires once at the top of an `index` file, with any extension, that sits right
-  in a folder a `*` target points into, whatever the file holds. The folder is
+- Fires once at the top of an `index` file, such as `index.ts` or `index.js`,
+  that sits right in a folder a `*` target points into, whatever the file holds.
+  An `index.d.ts` loads nothing, so it is left alone. The folder is
   the part of the target before its `*`, so `./src/widgets/*/index.ts` points
   into `src/widgets`.
 - Index files in subfolders stay allowed, such as
-  `./src/widgets/button/index.ts`. They cannot create cycles, since
-  [`no-parent-import`](no-parent-import.md) bans the way back up.
+  `./src/widgets/button/index.ts`. With
+  [`no-parent-import`](no-parent-import.md) from the `modules` config on, they
+  cannot reach back up by a relative path.
 - A `null` target closes the path of an index file, but not the way to it from
   inside the package, so `"./events/index": null` does not silence the rule.
 - A key whose target is `null` points into no folder.
 - `exports` must lead to the source files. Where it leads to build output, such
-  as `./dist/*.js`, the rule stays silent.
+  as `./dist/*.js`, the rule stays silent for the source files.
+- An alias to such an index file, such as `"#events": "./src/events/index.ts"`,
+  goes away with it.
 
 Two layouts need a change before they pass, and neither has an exception.
 

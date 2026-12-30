@@ -4,8 +4,8 @@ description: Rules use ESLint's create API, typed ExplicitRule, with every visit
 
 Rules are plain ESLint rules: `meta` plus `create(context)`, never Oxlint's
 `createOnce`. Of its 2 `dependencies` entries, `@eslint/core` is there for
-the public types only (see below), and `oxc-parser` parses the files the
-`exports` rules follow imports into. A rule is typed
+the public types only (see below), and `oxc-parser` parses the files
+`no-duplicate-export-path` follows exports into. A rule is typed
 `ExplicitRule` from `#helpers`: `@eslint/core`'s `RuleDefinition`, with
 `TSESTree` nodes from `@typescript-eslint/types`, so `context.report` takes
 TypeScript nodes. The `Explicit*` names come from the template repo,
