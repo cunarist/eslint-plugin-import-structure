@@ -222,6 +222,20 @@ function filesBelow(dir: string): string[] {
   }
 }
 
+/** The folder a target with a `*` points into, or `null` for one file. */
+function wildcardDir(target: string): string | null {
+  const star = target.indexOf("*");
+  return star === -1 ? null : parentDir(target.slice(0, star + 1));
+}
+
+/** The first `*` pattern that points right into a folder, or `null` without one. */
+export function wildcardPathInto(config: ExportsConfig, dir: string): string | null {
+  const into = config.patterns.find(({ targets }) =>
+    targets.some((target) => wildcardDir(target) === dir),
+  );
+  return into?.specifier ?? null;
+}
+
 /** Every file on disk that some `exports` path leads to. */
 export function exportedFiles(config: ExportsConfig): string[] {
   const files: Set<string> = new Set();
@@ -231,11 +245,7 @@ export function exportedFiles(config: ExportsConfig): string[] {
       files.add(target);
     }
   }
-  const dirs: Set<string> = new Set(
-    patternTargets
-      .filter((target) => target.includes("*"))
-      .map((target) => parentDir(target.slice(0, target.indexOf("*") + 1))),
-  );
+  const dirs: Set<string> = new Set(patternTargets.flatMap((target) => wildcardDir(target) ?? []));
   for (const dir of dirs) {
     // A directory inside another one is listed with it.
     if ([...dirs].some((outer) => isInsideDir(dir, outer))) {

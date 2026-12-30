@@ -2,7 +2,7 @@
  * `eslint-plugin-import-structure` - import rules that keep a module
  * graph free of cycles and clearly layered, with the order of the
  * `package.json` `imports` field as the layer order, and its `exports` field
- * to one path per export.
+ * kept to one path per export and free of barrels over wildcard folders.
  *
  * One plugin, namespace `import-structure`, so a rule id reads
  * `import-structure/enforce-layer-order`. Its configs are
@@ -46,10 +46,10 @@ const MODULES: string[] = [
 /**
  * The `exports` preset - the rules about `package.json` `exports`.
  *
- * Keeps every export entry from loading the others, and gives every exported
- * entity one path.
+ * Gives every exported entity one path, and keeps a barrel out of the folders
+ * a wildcard path exports file by file.
  */
-const EXPORTS: string[] = ["no-duplicate-export-path"];
+const EXPORTS: string[] = ["no-duplicate-export-path", "no-wildcard-export-index"];
 
 /** The flat configs at `plugin.configs`: `modules`, `exports`, and `all`. */
 interface ModulesConfigs {
